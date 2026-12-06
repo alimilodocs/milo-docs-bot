@@ -12,7 +12,9 @@ Setup:
   3. Set the Telegram webhook (once, from BotFather's token) to:
      https://<project>.vercel.app/<BOT_TOKEN>
      (use the Bot API setWebhook call; the app does NOT set it itself.)
-  4. vercel.json rewrites every path to /api/index.py so Flask sees /<TOKEN>.
+  4. vercel.json rewrites every path to /api/index.py. Vercel delivers the
+     rewritten path to Flask, so the webhook is registered on /api/index.py
+     (and /index.py) as well as /<TOKEN>, and the health check on "/" too.
 
 The Application is built lazily on the first request and cached in the
 function's global scope, so warm invocations answer immediately; only a
@@ -71,6 +73,8 @@ flask_app = Flask(__name__)
 
 
 @flask_app.post(f"/{TOKEN}" if TOKEN else "/__missing_token__")
+@flask_app.post("/api/index.py")
+@flask_app.post("/index.py")
 def telegram_webhook():
     application = get_application()
     update = Update.de_json(request.get_json(force=True), application.bot)
@@ -79,6 +83,8 @@ def telegram_webhook():
 
 
 @flask_app.get("/")
+@flask_app.get("/api/index.py")
+@flask_app.get("/index.py")
 def index():
     return "Milo Docs Bot is running 👻"
 
